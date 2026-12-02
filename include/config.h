@@ -11,7 +11,11 @@
 
 namespace config {
 
+#ifdef C3_RADAR_GC9A01
+constexpr char kFirmwareVersion[] = PLANE_RADAR_VERSION "-gc9a01";
+#else
 constexpr char kFirmwareVersion[] = PLANE_RADAR_VERSION;
+#endif
 
 // --- Wi-Fi portal ---
 constexpr char kPortalIp[] = "192.168.4.1";
@@ -63,16 +67,25 @@ constexpr unsigned long kBootResetHoldMs = 3000UL;
 /** Ignore BOOT taps shorter than this (debounce). */
 constexpr unsigned long kBootTapMinMs = 40UL;
 
-// --- Display: GC9B72 2.1" round 360x360 (SPI) ---
+// --- SPI display: GC9B72 360x360 or optional GC9A01 240x240 ---
 constexpr uint8_t kDisplayPwmChannel = 0;
 constexpr uint32_t kDisplayPwmFreq = 5000;
 
+#ifdef C3_RADAR_GC9A01
+constexpr int kDisplayWidth = 240;
+constexpr int kDisplayHeight = 240;
+#else
 constexpr int kDisplayWidth = 360;
 constexpr int kDisplayHeight = 360;
+#endif
 
 constexpr uint32_t kDisplaySpiWriteHz = 40000000;
 /** Colour inversion default; can be flipped from the web page. */
+#ifdef C3_RADAR_GC9A01
+constexpr bool kDisplayInvert = true;
+#else
 constexpr bool kDisplayInvert = false;
+#endif
 /** These GC9B72 modules are wired BGR: without this, reds show as blue. */
 constexpr bool kDisplayRgbOrder = true;
 

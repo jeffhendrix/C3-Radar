@@ -45,6 +45,36 @@ C3-Radar started as a port of [MatixYo/ESP32-Plane-Radar](https://github.com/Mat
 - Easy Wi-Fi setup through the device's own hotspot.
 - Every radar gets its own name and address, so several can share a network.
 
+## Existing 1.28-inch GC9A01 display
+
+The `supermini_gc9a01` build supports an ESP32-C3 Super Mini with a 240x240
+GC9A01 SPI display. It retains the C3 wiring below (CS=1, DC=10, RST=0,
+SDA=3, SCL=4, VCC=3V3, GND=GND). No backlight wire is needed for this build.
+The physical order of pins on display modules can differ: follow the labels.
+
+Build and merge the **small-display** image:
+
+```sh
+pio run -e supermini_gc9a01
+pio run -e supermini_gc9a01 -t merge
+```
+
+For first installation over USB, flash
+`.pio/build/supermini_gc9a01/firmware-merged.bin` at address `0x0`, then set up
+Wi-Fi and location again. The upstream prebuilt GC9B72 images will not drive
+this display correctly. Later Wi-Fi updates must also use `firmware.bin` from
+`supermini_gc9a01`; the chip-type check cannot distinguish display variants.
+
+Radar geometry and aircraft icons adapt to 240x240. Labels remain at a readable
+native 14px; crowded labels use the existing overlap avoidance. Setup screens
+use smaller native fonts and fit each line inside the circular glass. The web
+preview and map dragging account for the panel resolution. Existing `supermini`
+and `s3supermini` builds still target the 360x360 GC9B72.
+
+To render a compact desktop preview, run `C3_PANEL=gc9a01 tools/host_preview/build.sh`
+then run the preview normally. `python scripts/test_display_layout.py` checks both
+panel layouts (pass a C++ compiler path as its optional argument).
+
 ## What you need
 
 | Part | Notes |
@@ -389,7 +419,7 @@ The arguments are: font folder, output folder, latitude, longitude, range index 
 |---|---|
 | `GET /api/state` | Settings, aircraft counts, alerts, saved locations, maps and health as JSON |
 | `POST /api/settings` | Form fields, any subset of those below |
-| `GET /screen.bmp` | The current screen as a 360×360 BMP |
+| `GET /screen.bmp` | The current screen as a native-resolution BMP (360×360 or 240×240) |
 | `POST /api/map` | Upload a map file (multipart form); the format is described in `include/ui/map_layer.h` |
 | `POST /api/map/delete` | Remove the map in use (or map number `i`, or every map with `all=1`) |
 | `POST /api/restart` | Restart and leave safe mode |

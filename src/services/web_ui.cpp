@@ -95,6 +95,7 @@ void handleState() {
   }
   doc["outer_km"] = serialized(String(ui::radar::rangeCurrent().outer_km, 3));
   doc["ring_px"] = ui::radar::kGridOuterRadius;
+  doc["screen_size"] = ui::radar::kSize;
   JsonArray places = doc["places"].to<JsonArray>();
   const int active_place = location::activePlace();
   for (size_t i = 0; i < location::placeCount(); ++i) {

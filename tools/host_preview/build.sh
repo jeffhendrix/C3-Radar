@@ -8,11 +8,17 @@ here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 libs="$root/.pio/libdeps/supermini"
 lgfx="$libs/LovyanGFX/src"
-obj="$here/.obj"
+# C3_PANEL=gc9a01 selects the compact preview. Keep object caches separate.
+panel="${C3_PANEL:-gc9b72}"
+obj="$here/.obj/$panel"
 mkdir -p "$obj"
 
 flags=(-std=gnu++17 -O2 -w -DPLANE_RADAR_HOST -DLGFX_LINUX_FB
        -I"$here" -I"$root/include" -I"$lgfx" -I"$libs/ArduinoJson/src")
+
+if [ "$panel" = gc9a01 ]; then
+  flags+=(-DC3_RADAR_GC9A01)
+fi
 
 srcs=("$here/host_main.cpp"
       "$root/src/ui/radar_display.cpp" "$root/src/ui/runway_overlay.cpp"

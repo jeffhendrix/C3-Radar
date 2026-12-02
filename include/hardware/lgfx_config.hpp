@@ -5,10 +5,14 @@
 
 #include "config.h"
 
-/** LovyanGFX device: GC9B72 360x360 round panel on SPI. Pins come from config.h. */
+/** Round SPI panel selected by the build environment; pins come from config.h. */
 class LGFX : public lgfx::LGFX_Device {
   lgfx::Bus_SPI _bus;
+#ifdef C3_RADAR_GC9A01
+  lgfx::Panel_GC9A01 _panel;
+#else
   lgfx::Panel_GC9B72 _panel;
+#endif
   lgfx::Light_PWM _light;
 
 public:
@@ -28,6 +32,7 @@ public:
       _bus.config(cfg);
       _panel.setBus(&_bus);
     }
+#ifndef C3_RADAR_GC9A01
     {
       auto cfg = _light.config();
       cfg.pin_bl = static_cast<int>(config::kDisplayPinBl);
@@ -37,6 +42,7 @@ public:
       _light.config(cfg);
       _panel.setLight(&_light);
     }
+#endif
     {
       auto cfg = _panel.config();
       cfg.pin_cs = static_cast<int>(config::kDisplayPinCs);

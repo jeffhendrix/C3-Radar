@@ -244,7 +244,7 @@ let frame=null,loading=null,pan=null,updating=false;
 $('live').checked=true;
 function showMsg(t){const m=$('scrmsg');m.textContent=t||'';m.style.display=t?'flex':'none'}
 function themeColour(slot,fallback){const t=st&&st.themes.find(x=>x.id===st.theme);return t?t.colors[slot]:fallback}
-function panKm(){return st?st.outer_km/st.ring_px:0}   // kilometres per canvas pixel
+function panKm(){return st?st.outer_km/st.ring_px*(st.screen_size||360)/cv.width:0}   // kilometres per canvas pixel
 function panLabel(){
   if(!pan||!st)return'';
   const east=-pan.dx*panKm(),north=pan.dy*panKm(),km=Math.hypot(east,north);
@@ -260,7 +260,7 @@ function draw(){
   if(!pan)return;
   // Moving: the frame, compass and outer ring stay put and the inside slides.
   // Where the old picture does not reach there is nothing to show yet.
-  const r=(st?st.ring_px:154)-1;
+  const r=(st?st.ring_px*cv.width/(st.screen_size||360):154)-1;
   g.save();
   g.beginPath();g.arc(180,180,r,0,2*Math.PI);g.clip();
   g.fillStyle=themeColour(1,'#061026');g.fillRect(0,0,360,360);
@@ -355,7 +355,7 @@ function fillPlaces(s){
 const scope=document.querySelector('.scope');let drag=null;
 scope.onpointerdown=e=>{
   if(!st||!frame||e.button>0)return;
-  drag={x:e.clientX,y:e.clientY,k:360/scope.clientWidth};scope.setPointerCapture(e.pointerId);
+  drag={x:e.clientX,y:e.clientY,k:cv.width/scope.clientWidth};scope.setPointerCapture(e.pointerId);
   clearTimeout(timer);if(loading){loading.src='';loading=null}
   pan={dx:0,dy:0};draw();
 };

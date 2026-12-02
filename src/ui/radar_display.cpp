@@ -48,7 +48,7 @@ constexpr float kKmPerDeg = 111.0f;
 constexpr float kDegToRad = 0.01745329252f;
 
 /** Scale label / status badge sit midway between ring 3 and the outer ring. */
-constexpr int kScaleLabelRadius = kRingR * 7 / 8;
+constexpr int kScaleLabelRadius = config::kDisplayWidth == 240 ? kRingR * 5 / 8 : kRingR * 7 / 8;
 constexpr UiFont kTagFont = UiFont::kSmall14;
 constexpr int kTagPadX = 3;
 constexpr int kTagPadY = 1;
@@ -71,19 +71,22 @@ void wideLine(int x0, int y0, int x1, int y1, float half_w, uint16_t color) {
 }
 
 void drawIcon(int cx, int cy, uint8_t shape, uint8_t heading_idx, uint16_t color) {
-  constexpr int kHalf = icons::kIconSize / 2;
+  constexpr int kHalf = radar::kAircraftHalfPx;
+  constexpr int kDrawSize = 2 * kHalf + 1;
   if (!rowsVisible(cy - kHalf, cy + kHalf)) {
     return;
   }
   const uint8_t* src = icons::kIcons[shape][heading_idx];
-  for (int iy = 0; iy < icons::kIconSize; ++iy) {
+  for (int iy = 0; iy < kDrawSize; ++iy) {
     const int ly = cy - kHalf + iy - s_by;
     if (static_cast<unsigned>(ly) >= static_cast<unsigned>(kBandH)) {
       continue;
     }
-    const uint8_t* row = src + iy * icons::kIconSize;
-    for (int ix = 0; ix < icons::kIconSize; ++ix) {
-      const uint8_t v = row[ix];
+    const int sy = (iy * icons::kIconSize + kDrawSize / 2) / kDrawSize;
+    const uint8_t* row = src + sy * icons::kIconSize;
+    for (int ix = 0; ix < kDrawSize; ++ix) {
+      const int sx = (ix * icons::kIconSize + kDrawSize / 2) / kDrawSize;
+      const uint8_t v = row[sx];
       const int x = cx - kHalf + ix;
       if (v == 0 || static_cast<unsigned>(x) >= static_cast<unsigned>(kW)) {
         continue;

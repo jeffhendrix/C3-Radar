@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -15,12 +16,12 @@
 
 namespace {
 
-constexpr int kLineGap = 7;
+constexpr int kLineGap = ui::radar::scalePx(7);
 constexpr int kCenterX = config::kDisplayWidth / 2;
 constexpr int kCenterY = config::kDisplayHeight / 2;
 
 constexpr int kSpinnerDotCount = 12;
-constexpr int kSpinnerRadius = 166;
+constexpr int kSpinnerRadius = ui::radar::scalePx(166);
 constexpr int kSpinnerDotRadius = 4;
 constexpr int kSpinnerEraseRadius = 7;
 constexpr float kSpinnerStepDeg = 6.0f;
@@ -36,7 +37,7 @@ struct SpinnerDot {
 
 char s_connecting_ssid[33];
 char s_ssid_line[40];
-constexpr int kConnectingTextMaxWidthPx = 300;
+constexpr int kConnectingTextMaxWidthPx = ui::radar::scalePx(300);
 float s_spinner_angle_deg = -90.0f;
 SpinnerDot s_spinner_dots[kSpinnerDotCount];
 bool s_connecting_text_drawn = false;
@@ -54,12 +55,11 @@ int lineHeight(UiFont font) {
 }
 
 /** Largest font, starting from `wanted`, in which `text` fits the round screen. */
-UiFont fitFont(const char* text, UiFont wanted) {
-  constexpr int kMaxWidth = 322;
+UiFont fitFont(const char* text, UiFont wanted, int max_width = ui::radar::scalePx(322)) {
   int f = static_cast<int>(wanted);
   while (f > 0) {
     tft.setFont(uiFont(static_cast<UiFont>(f)));
-    if (tft.textWidth(text) <= kMaxWidth) {
+    if (tft.textWidth(text) <= max_width) {
       break;
     }
     --f;
@@ -84,7 +84,29 @@ void drawTextBlock(uint16_t bg, const TextLine* lines, size_t count) {
   for (size_t i = 0; i < count; ++i) {
     const int h = lineHeight(lines[i].font);
     tft.setTextColor(lines[i].color, bg);
-    tft.drawString(lines[i].text, kCenterX, y + h / 2);
+    if (config::kDisplayWidth == 240) {
+      // Use the narrowest chord touched by this line, not the square's width.
+      const int r = kCenterX - 8;
+      const int dy = std::max(std::abs(y - kCenterY), std::abs(y + h - kCenterY));
+      const int max_width = 2 * static_cast<int>(std::sqrt(std::max(0, r * r - dy * dy)));
+      const UiFont fitted = fitFont(lines[i].text, lines[i].font, max_width);
+      tft.setFont(uiFont(fitted));
+      char text[96];
+      snprintf(text, sizeof(text), "%s", lines[i].text);
+      size_t n = strlen(text);
+      if (tft.textWidth(text) > max_width) {
+        while (n > 0) {
+          --n;
+          snprintf(text, sizeof(text), "%.*s...", static_cast<int>(n), lines[i].text);
+          if (tft.textWidth(text) <= max_width) {
+            break;
+          }
+        }
+      }
+      tft.drawString(text, kCenterX, y + h / 2);
+    } else {
+      tft.drawString(lines[i].text, kCenterX, y + h / 2);
+    }
     y += h + kLineGap;
   }
 }
@@ -93,7 +115,7 @@ void drawTextBlock(uint16_t bg, const TextLine* lines, size_t count) {
 void fitSsidLine() {
   strncpy(s_ssid_line, s_connecting_ssid, sizeof(s_ssid_line) - 1);
   s_ssid_line[sizeof(s_ssid_line) - 1] = '\0';
-  tft.setFont(uiFont(UiFont::kBody22));
+  tft.setFont(uiFont(config::kDisplayWidth == 240 ? UiFont::kTitle26 : UiFont::kBody22));
   if (tft.textWidth(s_ssid_line) <= kConnectingTextMaxWidthPx) {
     return;
   }

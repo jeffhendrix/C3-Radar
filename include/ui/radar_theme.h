@@ -2,35 +2,41 @@
 
 #include <cstdint>
 
-/** Layout + palette for the 360x360 round radar. */
+#include "config.h"
+
+/** Layout + palette for the selected round display. */
 namespace ui::radar {
 
-constexpr int kSize = 360;
+constexpr int kSize = config::kDisplayWidth;
+/** Scale geometry from the original 360px layout; keep text at native sizes. */
+constexpr int scalePx(int px) { return px * kSize / 360; }
 constexpr int kCenterX = kSize / 2;
 constexpr int kCenterY = kSize / 2;
 
 /** Frames are composed in horizontal strips of this height (RGB565), so the
  *  ESP32-C3 never needs a full 360x360 frame buffer (259 KB). */
-constexpr int kBandHeight = 45;
+constexpr int kBandHeight = scalePx(45);
 constexpr int kBandCount = kSize / kBandHeight;
+static_assert(kSize == config::kDisplayHeight, "round display must be square");
+static_assert(kSize % kBandHeight == 0, "render strips must cover the whole panel");
 
 /** Outermost grid ring; the bezel band outside it holds ticks and N/E/S/W. */
-constexpr int kGridOuterRadius = 154;
+constexpr int kGridOuterRadius = scalePx(154);
 constexpr int kRingCount = 4;
 
 /** Compass ticks every 10 degrees (longer every 30) just outside the outer ring. */
-constexpr int kTickInnerGapPx = 3;
-constexpr int kTickLenPx = 5;
-constexpr int kTickLenMajorPx = 9;
+constexpr int kTickInnerGapPx = scalePx(3);
+constexpr int kTickLenPx = scalePx(5);
+constexpr int kTickLenMajorPx = scalePx(9);
 /** Radius of the centre of the N/E/S/W letters. */
-constexpr int kCardinalRadius = 167;
+constexpr int kCardinalRadius = scalePx(167);
 
-constexpr int kCenterDotRadius = 3;
+constexpr int kCenterDotRadius = scalePx(3);
 
 /** Aircraft icon half-extent used for layout (icon cell is 25 px). */
-constexpr int kAircraftHalfPx = 12;
+constexpr int kAircraftHalfPx = scalePx(12);
 /** Distance from the aircraft position to its nose (start of the track vector). */
-constexpr int kAircraftNoseLenPx = 11;
+constexpr int kAircraftNoseLenPx = scalePx(11);
 /** Track vector: ground distance covered in this many seconds at current gs. */
 constexpr float kAircraftTrackHorizonSec = 60.0f;
 constexpr int kAircraftSpeedLineMinPx = 3;
@@ -45,8 +51,8 @@ constexpr int kAircraftInsideRingInsetPx = kAircraftHalfPx + 2;
 constexpr int kAircraftLabelGapPx = 2;
 
 /** Beyond-ring traffic: bearing cues on the screen rim. */
-constexpr int kBeyondRingDotRadiusPx = 4;
-constexpr int kBeyondRingScreenMarginPx = 6;
+constexpr int kBeyondRingDotRadiusPx = scalePx(4);
+constexpr int kBeyondRingScreenMarginPx = scalePx(6);
 
 constexpr float kRunwayLineHalfWidth = 1.5f;
 constexpr int kRunwayLabelGapPx = 4;

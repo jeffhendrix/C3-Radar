@@ -1,5 +1,7 @@
 #include "hardware/display_font.h"
 
+#include "config.h"
+
 #include <Arduino.h>
 #include <lgfx/v1/lgfx_fonts.hpp>
 #include <lgfx/v1/misc/DataWrapper.hpp>
@@ -61,7 +63,10 @@ bool displayFontInit() {
 }
 
 const lgfx::IFont* uiFont(UiFont font) {
-  const size_t i = static_cast<size_t>(font);
+  const size_t requested = static_cast<size_t>(font);
+  // 14px labels/compass, 16px body and 20px titles on the 1.28-inch screen.
+  constexpr size_t kCompactFonts[] = {0, 0, 0, 1, 2};
+  const size_t i = config::kDisplayWidth == 240 ? kCompactFonts[requested] : requested;
   return s_loaded[i] ? static_cast<const lgfx::IFont*>(&s_fonts[i])
                      : kBlobs[i].fallback;
 }

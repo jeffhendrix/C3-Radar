@@ -101,7 +101,11 @@ const char* setupApName() { return "PlaneRadar-A1B2"; }
 }  // namespace services::device
 
 bool displayFontInit() { return true; }
-const lgfx::IFont* uiFont(UiFont font) { return &g_fonts[static_cast<size_t>(font)]; }
+const lgfx::IFont* uiFont(UiFont font) {
+  constexpr size_t compact[] = {0, 0, 0, 1, 2};
+  const size_t i = static_cast<size_t>(font);
+  return &g_fonts[config::kDisplayWidth == 240 ? compact[i] : i];
+}
 
 // usage: host_preview <data_dir> <out_dir> <lat> <lon> <range_idx> <mil 0|1> <snapshot.json>...
 int main(int argc, char** argv) {
@@ -182,7 +186,7 @@ int main(int argc, char** argv) {
   savePanel(out_dir + "/radar.bmp");
 
   std::ofstream stream(out_dir + "/radar_stream.bmp", std::ios::binary);
-  writeBmpHeader(stream, 360, 360);
+  writeBmpHeader(stream, config::kDisplayWidth, config::kDisplayHeight);
   ui::radarDisplayStreamFrame(streamSink, &stream);
   std::printf("in range %u, beyond %u\n",
               static_cast<unsigned>(ui::radarDisplayInRangeCount()),

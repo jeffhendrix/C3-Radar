@@ -37,10 +37,15 @@ jobs:
       - name: Install PlatformIO
         run: pip install --upgrade platformio
 
+      - name: Check display layouts and browser map coordinates
+        run: |
+          python scripts/test_display_layout.py
+          node tests/web_display_test.cjs
+
       - name: Build (ESP32-C3 and ESP32-S3)
         run: |
-          pio run -e supermini -e s3supermini
-          pio run -t merge -e supermini -e s3supermini
+          pio run -e supermini -e s3supermini -e supermini_gc9a01
+          pio run -t merge -e supermini -e s3supermini -e supermini_gc9a01
 
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v4
