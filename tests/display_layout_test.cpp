@@ -6,7 +6,7 @@ using namespace ui::radar;
 static_assert(config::kDisplayWidth == 240 && config::kDisplayHeight == 240,
               "GC9A01 must use its native 240x240 resolution");
 static_assert(config::kDisplayInvert, "GC9A01 requires inversion by default");
-static_assert(config::kDisplayRgbOrder, "match the original GC9A01 colour setting");
+static_assert(!config::kDisplayRgbOrder, "calibrate GC9A01 channels: yellow must not appear cyan");
 static_assert(kGridOuterRadius < 110, "small-panel grid must leave room for compass");
 #else
 static_assert(config::kDisplayWidth == 360 && config::kDisplayHeight == 360,

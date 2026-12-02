@@ -462,3 +462,12 @@ and reports the active server. Error-marked partial Overpass responses are
 rejected rather than silently installed as complete layers. Uploading the map
 has a separate 30-second deadline. Wi-Fi disconnect reason logging is retained
 for diagnosis; credentials are not printed.
+
+### Compact-display r3 calibration
+
+The physical GC9A01 module still displayed the yellow setup background as
+cyan/blue with the r2 original-driver defaults. The compact target now sets
+`kDisplayRgbOrder=false`; larger GC9B72 targets retain `true`. Inversion and
+other settings are unchanged. The compact build and all map/browser/layout
+checks passed, and independent review confirmed the change is isolated.
+Physical confirmation of the new channel order remains pending.

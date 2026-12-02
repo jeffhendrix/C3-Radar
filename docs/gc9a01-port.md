@@ -61,3 +61,11 @@ retain their display library and initialization path.
 Wi-Fi reason logging added during diagnosis is retained. It reported reason201
 (no matching access point); selecting the detected network instead of typing it
 subsequently allowed the device to connect.
+
+## Compact update r3
+
+Hardware feedback after r2: the setup screen remained blue/cyan rather than
+yellow. Change only the GC9A01 channel-order flag to false, leaving GC9B72 true
+and retaining the original inversion default. Compact build/merge, all Node
+regression tests and all three layout profiles passed. Physical colour
+confirmation is pending after installing the application update.

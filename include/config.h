@@ -12,7 +12,7 @@
 namespace config {
 
 #ifdef C3_RADAR_GC9A01
-constexpr char kFirmwareVersion[] = PLANE_RADAR_VERSION "-gc9a01-r2";
+constexpr char kFirmwareVersion[] = PLANE_RADAR_VERSION "-gc9a01-r3";
 #else
 constexpr char kFirmwareVersion[] = PLANE_RADAR_VERSION;
 #endif
@@ -86,8 +86,13 @@ constexpr bool kDisplayInvert = true;
 #else
 constexpr bool kDisplayInvert = false;
 #endif
+// The physical GC9A01 module shows yellow as cyan with the GC9B72 order.
+#ifdef C3_RADAR_GC9A01
+constexpr bool kDisplayRgbOrder = false;
+#else
 /** These GC9B72 modules are wired BGR: without this, reds show as blue. */
 constexpr bool kDisplayRgbOrder = true;
+#endif
 
 // --- Web server ---
 /** Default HTTP port for the LAN web page (changeable from the web page). */
