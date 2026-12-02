@@ -69,3 +69,12 @@ yellow. Change only the GC9A01 channel-order flag to false, leaving GC9B72 true
 and retaining the original inversion default. Compact build/merge, all Node
 regression tests and all three layout profiles passed. Physical colour
 confirmation is pending after installing the application update.
+
+## Compact update r4
+
+Fix reset-to-portal credential persistence: set `WiFi.persistent(true)` before
+WiFiManager starts the radio, after the existing complete shutdown. The source
+trace through Arduino-ESP32 2.0.14 confirms that enabling persistence later does
+not change SDK RAM storage selected at initialization. Build/merge, all Node
+regressions, all layout profiles, and independent review passed. Hardware
+retention verification requires saving credentials once with r4 and rebooting.

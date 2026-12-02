@@ -471,3 +471,16 @@ cyan/blue with the r2 original-driver defaults. The compact target now sets
 other settings are unchanged. The compact build and all map/browser/layout
 checks passed, and independent review confirmed the change is isolated.
 Physical confirmation of the new channel order remains pending.
+
+### Wi-Fi persistence r4
+
+After a BOOT-button credential reset, the firmware left Arduino Wi-Fi persistence
+disabled. Arduino-ESP32 2.0.14 chooses RAM/flash storage when the driver starts;
+WiFiManager enables persistence only after enabling the station interface, too
+late to change an already initialized RAM-backed driver. Setup could therefore
+connect successfully but lose the new credentials on the next reboot.
+
+Enable persistence before the setup portal starts the radio. Application-only
+updates still write at 0x10000 and do not overlap the NVS partition at 0x9000.
+Holding BOOT for three seconds remains an intentional Wi-Fi/settings reset.
+Save credentials again after installing r4, then verify retention by restarting.

@@ -462,6 +462,11 @@ bool openConfigPortal() {
   s_wm.setConfigPortalBlocking(false);
   s_wm.setHttpPort(80);  // the captive portal only works on the default port
   s_lan_routes = false;
+  // A BOOT reset leaves persistence disabled. In Arduino-ESP32 2.0.14 this
+  // flag selects SDK storage when the radio first starts; setting it only
+  // later in WiFiManager::wifiConnectNew cannot change RAM storage to flash.
+  // The radio is off here, so enable durable storage before portal startup.
+  WiFi.persistent(true);
   s_wm.startConfigPortal(services::device::setupApName());
   while (s_wm.getConfigPortalActive()) {
     bootButtonPollLongPress();
