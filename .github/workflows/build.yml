@@ -41,6 +41,7 @@ jobs:
         run: |
           python scripts/test_display_layout.py
           node tests/web_display_test.cjs
+          node tests/map_download_test.cjs
 
       - name: Build (ESP32-C3 and ESP32-S3)
         run: |

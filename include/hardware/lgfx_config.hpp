@@ -60,11 +60,19 @@ public:
 
   /** Re-apply colour order / inversion at run time (web page toggles). */
   void applyColorMode(bool invert, bool swap_red_blue) {
+#ifdef C3_RADAR_GC9A01
+    // Preserve the original panel configuration after init. The user setting
+    // is relative to the original GC9A01 inversion, not a new panel config.
+    (void)swap_red_blue;
+    invertDisplay(invert != config::kDisplayInvert);
+    setRotation(getRotation());
+#else
     auto cfg = _panel.config();
     cfg.invert = invert;
     cfg.rgb_order = swap_red_blue;
     _panel.config(cfg);
     invertDisplay(false);        // re-sends INVON/INVOFF from the new config
     setRotation(getRotation());  // re-sends MADCTL with the new colour order
+#endif
   }
 };

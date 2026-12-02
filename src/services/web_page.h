@@ -110,7 +110,7 @@ input[type=file]{max-width:100%;color:var(--dim)}
  <div class="row"><div>Town names<small>Cities and towns at every range; villages too at 5 and 10 km</small></div><label class="sw"><input type="checkbox" data-bit="32"><span></span></label></div>
  <div class="row"><div>Airfields<small>Smaller airfields from the map, too (needs Show airport runways)</small></div><label class="sw"><input type="checkbox" data-bit="64"><span></span></label></div>
  <small style="display:block;color:var(--dim);margin-top:8px">Your browser fetches the map from OpenStreetMap (it needs internet access)
-  and sends it to the radar. Map data &copy; OpenStreetMap contributors.</small>
+  and sends it to the radar. Only enabled layers are downloaded; download again after enabling more layers. Map data &copy; OpenStreetMap contributors.</small>
 </div>
 
 <div class="card">
@@ -408,11 +408,13 @@ $('mapget').onclick=async()=>{
   $('mapget').disabled=true;
   try{
     const t0=Date.now();
-    const r=await buildMap(+st.lat,+st.lon,Math.max(4096,(st.map.room||262144)-4096),mapnote);
+    const layers=[...document.querySelectorAll('input[data-bit]')]
+      .reduce((mask,input)=>mask|(input.checked?+input.dataset.bit:0),0);
+    const r=await buildMap(+st.lat,+st.lon,Math.max(4096,(st.map.room||262144)-4096),mapnote,layers);
     const t1=Date.now();
     mapnote('Sending '+Math.round(r.blob.length/1024)+' KB to the radar\u2026');
     const fd=new FormData();fd.append('map',new Blob([r.blob]),'map.bin');
-    const j=await(await fetch('/api/map?size='+r.blob.length,{method:'POST',body:fd})).json();
+    const j=await mapFetchJson('/api/map?size='+r.blob.length,{method:'POST',body:fd},30000);
     if(!j.ok)throw new Error(j.error);
     const secs=ms=>Math.max(1,Math.round(ms/1000))+' s';
     mapnote('Map installed ('+Math.round(r.blob.length/1024)+' KB; download '+secs(t1-t0)+', sending '+secs(Date.now()-t1)+')'+(r.skipped.length?' (could not get: '+r.skipped.join(', ')+')':''),r.skipped.length>0);
@@ -483,17 +485,32 @@ $('fwgo').onclick=()=>{
 const MAP_SERVERS=['https://overpass-api.de/api/interpreter','https://overpass.private.coffee/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 const MAP_KM=40,MAP_UNIT_M=2,MAP_CHUNK=48;
-async function osmQuery(q){
-  const body='data='+encodeURIComponent('[out:json][timeout:90];'+q);
+// Bound both the request and response body; a server-side Overpass timeout
+// does not protect the browser from a stalled connection.
+async function mapFetchJson(url,options,timeoutMs=15000){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),timeoutMs);
+  try{
+    const response=await fetch(url,{...options,signal:controller.signal});
+    if(!response.ok){const error=new Error('HTTP '+response.status);error.status=response.status;throw error}
+    return await response.json();
+  }catch(error){
+    if(controller.signal.aborted)throw new Error('request timed out after '+Math.ceil(timeoutMs/1000)+' seconds');
+    throw error;
+  }finally{clearTimeout(timer)}
+}
+async function osmQuery(q,progress=()=>{}){
+  const body='data='+encodeURIComponent('[out:json][timeout:12];'+q);
   let err=new Error('no map server reachable');
-  for(let pass=0;pass<2;pass++)for(const u of MAP_SERVERS){
+  for(let i=0;i<MAP_SERVERS.length;i++){
+    progress('server '+(i+1)+'/'+MAP_SERVERS.length);
     try{
-      const r=await fetch(u,{method:'POST',body,headers:{'Content-Type':'application/x-www-form-urlencoded'}});
-      if(r.ok)return(await r.json()).elements||[];
-      err=new Error('map server said '+r.status);
-      if(r.status===400){err.fatal=true;throw err}
-    }catch(e){if(e.fatal)throw e;err=e}
-    await new Promise(res=>setTimeout(res,1500));
+      const result=await mapFetchJson(MAP_SERVERS[i],{method:'POST',body,
+        headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+      if(result.remark)throw new Error(result.remark);
+      return result.elements||[];
+    }catch(error){if(error.status===400)throw error;err=error}
+    if(i+1<MAP_SERVERS.length)await new Promise(resolve=>setTimeout(resolve,1500));
   }
   throw err;
 }
@@ -564,7 +581,9 @@ function mapEncode(lines,labels,tol,lat,lon){
   dv.setUint32(12,mapCrc32(out,32),true);
   return out;
 }
-async function buildMap(lat,lon,maxBytes,say){
+async function buildMap(lat,lon,maxBytes,say,layers=0x7F){
+  layers&=0x7F;
+  if(!layers)throw new Error('Enable at least one map layer before downloading');
   const dlat=MAP_KM/111,dlon=MAP_KM/(111*Math.cos(lat*Math.PI/180));
   const B='('+[lat-dlat,lon-dlon,lat+dlat,lon+dlon].map(v=>v.toFixed(5)).join(',')+')';
   // Same flat projection as the firmware: metres east / north of the centre.
@@ -578,26 +597,32 @@ async function buildMap(lat,lon,maxBytes,say){
     if(minLen){let len=0;for(let i=1;i<pts.length;i++)len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
       if(len<minLen)continue}
     lines.push({layer,pts})}};
-  const step=async(label,fn)=>{say('Downloading '+label+'\u2026');try{await fn()}catch(e){skipped.push(label)}};
+  let activeLayer='map';
+  const query=q=>osmQuery(q,status=>say('Downloading '+activeLayer+'\u2026 '+status));
+  const step=async(label,fn)=>{activeLayer=label;say('Downloading '+label+'\u2026');
+    try{await fn()}catch(e){skipped.push(label)}};
   const ascii=t=>(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\x20-\x7E]/g,'').trim().slice(0,19);
 
-  await step('coastline',async()=>add(0,await osmQuery('way["natural"="coastline"]'+B+';out geom;')));
-  await step('lakes',async()=>{
+  if(layers&1)await step('coastline',async()=>add(0,await query('way["natural"="coastline"]'+B+';out geom;')));
+  if(layers&1)await step('lakes',async()=>{
     let w;
-    try{w=await osmQuery('(way["natural"="water"](if:length()>4000)'+B+';relation["natural"="water"](if:length()>6000)'+B+';);out geom;')}
-    catch(e){w=await osmQuery('(way["natural"="water"]["name"]'+B+';relation["natural"="water"]["name"]'+B+';);out geom;')}
+    try{w=await query('(way["natural"="water"](if:length()>4000)'+B+';relation["natural"="water"](if:length()>6000)'+B+';);out geom;')}
+    catch(e){w=await query('(way["natural"="water"]["name"]'+B+';relation["natural"="water"]["name"]'+B+';);out geom;')}
     add(1,w,1500);                                 // outlines of 3 km or more
   });
-  await step('rivers',async()=>add(2,await osmQuery('way["waterway"~"^(river|canal)$"]'+B+';out geom;')));
-  await step('borders',async()=>add(3,await osmQuery(
+  if(layers&2)await step('rivers',async()=>add(2,await query('way["waterway"~"^(river|canal)$"]'+B+';out geom;')));
+  if(layers&4)await step('borders',async()=>add(3,await query(
     'relation["boundary"="administrative"]["admin_level"~"^(2|4)$"]'+B+';way(r)'+B+'["maritime"!="yes"];out geom;')));
-  await step('roads',async()=>{
-    for(const e of await osmQuery('way["highway"~"^(motorway|trunk)$"]'+B+';out geom;'))
+  if(layers&(8|16))await step('roads',async()=>{
+    const kinds=[];if(layers&8)kinds.push('motorway');if(layers&16)kinds.push('trunk');
+    for(const e of await query('way["highway"~"^('+kinds.join('|')+')$"]'+B+';out geom;'))
       add(e.tags&&e.tags.highway==='motorway'?5:4,[e]);
   });
-  await step('towns and airfields',async()=>{
-    const els=await osmQuery('(node["place"~"^(city|town|village)$"]["name"]'+B+';way["aeroway"="runway"]'+B+
-      ';nwr["aeroway"="aerodrome"]'+B+';);out geom;');
+  if(layers&(32|64))await step([layers&32?'towns':'',layers&64?'airfields':''].filter(Boolean).join(' and '),async()=>{
+    const parts=[];
+    if(layers&32)parts.push('node["place"~"^(city|town|village)$"]["name"]'+B+';');
+    if(layers&64)parts.push('way["aeroway"="runway"]'+B+';nwr["aeroway"="aerodrome"]'+B+';');
+    const els=await query('('+parts.join('')+');out geom;');
     const towns=[],fields=[];
     for(const e of els){
       const t=e.tags||{};

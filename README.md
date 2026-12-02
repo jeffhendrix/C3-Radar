@@ -218,7 +218,7 @@ To save a spot, type a name and click **Save to list**. You can keep up to eight
 *Rendered with coarse Natural Earth data; OpenStreetMap gives far more detail.*
 
 1. Move the radar to where you want the map.
-2. Under **Map**, click **Download map for this location**. Your browser fetches about 40 km in every direction from OpenStreetMap, one layer at a time, shrinks it, and sends it to the radar. The browser needs internet access. It can take a few minutes, depending on how busy the OpenStreetMap servers are; when it finishes, the page reports how long the download and the transfer to the radar took.
+2. Under **Map**, enable the layers you want, then click **Download map for this location**. Your browser fetches about 40 km in every direction from OpenStreetMap, one layer at a time, shrinks it, and sends it to the radar. The browser needs internet access. It can take a few minutes, depending on how busy the OpenStreetMap servers are; when it finishes, the page reports how long the download and the transfer to the radar took.
 3. Switch layers on and off as you like:
 
 | Switch | Shows |
@@ -448,3 +448,17 @@ Fields accepted by `/api/settings`:
 - Libraries: [LovyanGFX](https://github.com/lovyan03/LovyanGFX), [WiFiManager](https://github.com/tzapu/WiFiManager), [ArduinoJson](https://github.com/bblanchon/ArduinoJson).
 
 Released under the [MIT licence](LICENSE).
+
+### Compact-display update (gc9a01-r2)
+
+The 1.28-inch target uses LovyanGFX 1.2.7 with the original MatixYo GC9A01
+inversion/channel defaults and keeps that panel configuration after startup.
+Other targets retain their existing display-library selection.
+
+Map downloads now fetch only enabled layers. Enable extra layers and download
+again to add them to a stored map. Each server request, including its JSON body,
+has a 15-second client deadline; the downloader tries each fallback server once
+and reports the active server. Error-marked partial Overpass responses are
+rejected rather than silently installed as complete layers. Uploading the map
+has a separate 30-second deadline. Wi-Fi disconnect reason logging is retained
+for diagnosis; credentials are not printed.

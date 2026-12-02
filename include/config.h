@@ -12,7 +12,7 @@
 namespace config {
 
 #ifdef C3_RADAR_GC9A01
-constexpr char kFirmwareVersion[] = PLANE_RADAR_VERSION "-gc9a01";
+constexpr char kFirmwareVersion[] = PLANE_RADAR_VERSION "-gc9a01-r2";
 #else
 constexpr char kFirmwareVersion[] = PLANE_RADAR_VERSION;
 #endif

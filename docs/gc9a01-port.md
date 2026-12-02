@@ -41,3 +41,23 @@ inside Arduino 2.0.14; the final incremental builds emitted no warnings.
 
 The board has not been reprogrammed as part of this branch change. Physical
 GC9A01 testing remains necessary before calling the port hardware-validated.
+
+## Compact update r2
+
+The map downloader now respects the enabled layer switches, uses finite browser
+request and response-body deadlines, falls back between servers once per query,
+and rejects partial responses marked with an Overpass error. Regression tests
+cover each layer, no enabled layers, hung requests/bodies, invalid queries and
+partial successful HTTP responses. All Node tests and the three layout checks
+passed; the compact application and merged image built successfully.
+
+For display compatibility, the compact target uses LovyanGFX 1.2.7, as specified
+by the original MatixYo project's compatible version range, with its unchanged
+inversion=true / rgb_order=true panel defaults. Runtime inversion is applied
+relative to those defaults instead of replacing the panel config after init.
+Physical colour confirmation is still required. Existing larger-screen targets
+retain their display library and initialization path.
+
+Wi-Fi reason logging added during diagnosis is retained. It reported reason201
+(no matching access point); selecting the detected network instead of typing it
+subsequently allowed the device to connect.

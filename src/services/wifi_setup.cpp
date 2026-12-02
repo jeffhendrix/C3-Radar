@@ -272,6 +272,19 @@ void ensureWifiManager() {
   if (s_wm_configured) {
     return;
   }
+  // Report connection stages without printing the SSID or credentials.
+  // A numeric disconnect reason comes directly from ESP-IDF, avoiding guesses
+  // about whether an authentication timeout means a bad password or weak RF.
+  WiFi.onEvent([](WiFiEvent_t event, WiFiEventInfo_t info) {
+    if (event == ARDUINO_EVENT_WIFI_STA_CONNECTED) {
+      Serial.println("WiFi: joined access point; waiting for IP address");
+    } else if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP) {
+      Serial.printf("WiFi: received IP %s\n", WiFi.localIP().toString().c_str());
+    } else if (event == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
+      Serial.printf("WiFi: disconnected, ESP-IDF reason %u\n",
+                    static_cast<unsigned>(info.wifi_sta_disconnected.reason));
+    }
+  });
   s_wm.setConfigPortalTimeout(config::kWifiPortalTimeoutSec);
   s_wm.setAPStaticIPConfig(IPAddress(192, 168, 4, 1), IPAddress(192, 168, 4, 1),
                            IPAddress(255, 255, 255, 0));

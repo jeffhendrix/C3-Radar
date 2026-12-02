@@ -6,11 +6,13 @@ using namespace ui::radar;
 static_assert(config::kDisplayWidth == 240 && config::kDisplayHeight == 240,
               "GC9A01 must use its native 240x240 resolution");
 static_assert(config::kDisplayInvert, "GC9A01 requires inversion by default");
+static_assert(config::kDisplayRgbOrder, "match the original GC9A01 colour setting");
 static_assert(kGridOuterRadius < 110, "small-panel grid must leave room for compass");
 #else
 static_assert(config::kDisplayWidth == 360 && config::kDisplayHeight == 360,
               "existing builds must keep their resolution");
 static_assert(!config::kDisplayInvert, "preserve GC9B72 colour defaults");
+static_assert(config::kDisplayRgbOrder, "preserve GC9B72 channel order");
 static_assert(kGridOuterRadius == 154 && kCardinalRadius == 167,
               "preserve large-panel layout");
 #endif
